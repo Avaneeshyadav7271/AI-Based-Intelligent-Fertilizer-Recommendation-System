@@ -187,39 +187,41 @@ const seedDatabase = async () => {
       console.log(`✅ Seeded ${INITIAL_FERTILIZERS.length} fertilizers into database.`);
     }
 
-    // 2. Seed Default Admin & Demo Farmer
-    const adminExists = await User.findOne({ email: 'admin@agrofert.ai' });
-    if (!adminExists) {
-      console.log('👤 Seeding default Admin user (admin@agrofert.ai)...');
-      await User.create({
-        name: 'AgroFert System Administrator',
-        email: 'admin@agrofert.ai',
-        mobile: '+91 9876543210',
-        password: 'AdminPassword@123',
-        state: 'New Delhi',
-        district: 'Central Delhi',
-        role: 'admin',
-        landArea: 10,
-        areaUnit: 'acres',
-      });
-      console.log('✅ Default Admin created: admin@agrofert.ai / AdminPassword@123');
-    }
+    // 2. Seed Default Admin & Demo Farmer (can be disabled via SEED_DEMO_USERS=false)
+    if (process.env.SEED_DEMO_USERS !== 'false') {
+      const adminExists = await User.findOne({ email: 'admin@agrofert.ai' });
+      if (!adminExists) {
+        console.log('👤 Seeding default Admin user (admin@agrofert.ai)...');
+        await User.create({
+          name: 'AgroFert System Administrator',
+          email: 'admin@agrofert.ai',
+          mobile: '+91 9876543210',
+          password: 'AdminPassword@123',
+          state: 'New Delhi',
+          district: 'Central Delhi',
+          role: 'admin',
+          landArea: 10,
+          areaUnit: 'acres',
+        });
+        console.log('✅ Default Admin user seeded.');
+      }
 
-    const demoFarmerExists = await User.findOne({ email: 'farmer@agrofert.ai' });
-    if (!demoFarmerExists) {
-      console.log('🌾 Seeding demo Farmer user (farmer@agrofert.ai)...');
-      await User.create({
-        name: 'Ramesh Patel',
-        email: 'farmer@agrofert.ai',
-        mobile: '+91 9876501234',
-        password: 'FarmerPassword@123',
-        state: 'Punjab',
-        district: 'Ludhiana',
-        role: 'farmer',
-        landArea: 3.5,
-        areaUnit: 'acres',
-      });
-      console.log('✅ Demo Farmer created: farmer@agrofert.ai / FarmerPassword@123');
+      const demoFarmerExists = await User.findOne({ email: 'farmer@agrofert.ai' });
+      if (!demoFarmerExists) {
+        console.log('🌾 Seeding demo Farmer user (farmer@agrofert.ai)...');
+        await User.create({
+          name: 'Ramesh Patel',
+          email: 'farmer@agrofert.ai',
+          mobile: '+91 9876501234',
+          password: 'FarmerPassword@123',
+          state: 'Punjab',
+          district: 'Ludhiana',
+          role: 'farmer',
+          landArea: 3.5,
+          areaUnit: 'acres',
+        });
+        console.log('✅ Demo Farmer user seeded.');
+      }
     }
   } catch (err) {
     console.error('Seed execution error:', err.message);

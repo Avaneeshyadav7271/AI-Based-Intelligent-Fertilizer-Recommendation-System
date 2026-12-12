@@ -1,11 +1,12 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const User = require('../models/User');
+const { getJwtSecret } = require('../utils/jwtSecret');
 
 const generateToken = (id) => {
   return jwt.sign(
     { id },
-    process.env.JWT_SECRET || 'agrofert_super_secret_jwt_key_2026_crop_ai',
+    getJwtSecret(),
     {
       expiresIn: '30d',
     }

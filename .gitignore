@@ -1,8 +1,44 @@
+# Dependencies
 node_modules/
+.pnp
+.pnp.js
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+ml-service/env/
+*.egg-info/
+
+# Environment variables (keep example templates)
 .env
+.env.*
+!.env.example
+!**/.env.example
+
+# Build outputs
 dist/
+.dist/
+build/
+
+# Local MongoDB data directory
 backend/data/db/
+
+# Logs & runtime files
 *.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+*.pid
+*.seed
+
+# OS & Editor files
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/

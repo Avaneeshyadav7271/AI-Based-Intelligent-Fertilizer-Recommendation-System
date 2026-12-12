@@ -23,7 +23,10 @@ def train_and_evaluate():
     os.makedirs(models_dir, exist_ok=True)
     
     if not os.path.exists(dataset_path):
-        from build_dataset import generate_dataset
+        try:
+            from training.build_dataset import generate_dataset
+        except ImportError:
+            from build_dataset import generate_dataset
         generate_dataset()
         
     print(f"Loading dataset from: {dataset_path}")

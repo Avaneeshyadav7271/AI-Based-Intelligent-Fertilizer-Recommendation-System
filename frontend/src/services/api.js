@@ -1,7 +1,17 @@
 import axios from 'axios';
 
+const normalizeApiBaseUrl = (value) => {
+  const trimmed = (value || '').trim().replace(/\/+$/, '');
+  if (!trimmed || trimmed === '/api') return '/api';
+  const withProtocol = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : `${/^(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(trimmed) ? 'http' : 'https'}://${trimmed}`;
+  return withProtocol.endsWith('/api') ? withProtocol : `${withProtocol}/api`;
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: normalizeApiBaseUrl(import.meta.env.VITE_API_URL),
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
