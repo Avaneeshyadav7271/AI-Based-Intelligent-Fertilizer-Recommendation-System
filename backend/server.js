@@ -3,15 +3,16 @@ const cors = require('cors');
 const morgan = require('morgan');
 const dotenv = require('dotenv');
 const mongoose = require('mongoose');
+const path = require('path');
 
-// Load environment variables
-dotenv.config();
+// Load environment variables from backend/.env without overriding platform variables
+dotenv.config({ path: path.join(__dirname, '.env') });
 
-const { connectDB, isConnected } = require('./config/db');
+const { connectDB, isConnected, sanitizeAndValidateMongoUri } = require('./config/db');
 const seedDatabase = require('./utils/seedData');
 const errorHandler = require('./middleware/errorHandler');
 const { getJwtSecret } = require('./utils/jwtSecret');
-const { warmUpMlService } = require('./utils/mlService');
+const { warmUpMlService, getMlServiceUrl, isLocalMlUrl } = require('./utils/mlService');
 
 // Route files
 const authRoutes = require('./routes/authRoutes');
@@ -49,22 +50,25 @@ if (isProduction && envCorsOrigins.length === 0) {
   console.warn('⚠️ CORS_ORIGIN is not configured in production. Browser requests from separate frontend origins will be blocked.');
 }
 
-app.use(
-  cors({
-    origin: function (origin, callback) {
-      if (!origin) {
-        return callback(null, true);
-      }
-      const normalized = normalizeOrigin(origin);
-      if (allowedOrigins.includes(normalized) || !isProduction) {
-        return callback(null, true);
-      }
-      console.warn(`⚠️ Blocked CORS request from origin: ${origin}`);
-      return callback(null, false);
-    },
-    credentials: true,
-  })
-);
+const corsOptions = {
+  origin: function (origin, callback) {
+    if (!origin) {
+      return callback(null, true);
+    }
+    const normalized = normalizeOrigin(origin);
+    if (allowedOrigins.includes(normalized) || !isProduction) {
+      return callback(null, true);
+    }
+    console.warn(`⚠️ Blocked CORS request from origin: ${origin}`);
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 // HTTP request logging
 app.use(morgan(isProduction ? 'short' : 'dev'));
@@ -75,20 +79,26 @@ app.get('/', (req, res) => {
     success: true,
     service: 'AgroFert AI Backend API',
     environment: process.env.NODE_ENV || 'development',
-    health: '/api/health',
+    health: '/health',
   });
 });
 
-// Health Check API
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'healthy',
+// Health Check Handler (reports accurate HTTP status based on DB readiness)
+const healthHandler = (req, res) => {
+  const dbReady = mongoose.connection.readyState === 1 && isConnected();
+  const statusCode = dbReady ? 200 : 503;
+
+  res.status(statusCode).json({
+    status: dbReady ? 'healthy' : 'unhealthy',
     timestamp: new Date().toISOString(),
     service: 'AgroFert AI Backend API',
-    database: isConnected() ? 'connected' : 'disconnected',
+    database: dbReady ? 'connected' : 'disconnected',
     uptime: process.uptime(),
   });
-});
+};
+
+app.get('/health', healthHandler);
+app.get('/api/health', healthHandler);
 
 // Mount routers
 app.use('/api/auth', authRoutes);
@@ -103,13 +113,24 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
+const validateStartupConfig = () => {
+  if (isProduction) {
+    getJwtSecret();
+    sanitizeAndValidateMongoUri(process.env.MONGODB_URI, true);
+
+    const mlUrl = getMlServiceUrl();
+    if (!process.env.ML_SERVICE_URL || isLocalMlUrl(mlUrl)) {
+      console.warn(
+        '⚠️ ML_SERVICE_URL is not set to a deployed HTTPS service URL. Predictions will fall back to the Agronomic Expert Engine.'
+      );
+    }
+  }
+};
+
 // Connect to Database and start server
 const startServer = async () => {
   try {
-    if (isProduction) {
-      getJwtSecret();
-    }
-
+    validateStartupConfig();
     await connectDB();
 
     if (isConnected()) {
@@ -118,7 +139,7 @@ const startServer = async () => {
 
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`🌾 AgroFert AI Backend Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-      if (isProduction) {
+      if (isProduction && process.env.ML_SERVICE_URL) {
         warmUpMlService();
       }
     });

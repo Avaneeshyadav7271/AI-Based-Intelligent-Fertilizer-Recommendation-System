@@ -1,8 +1,7 @@
-const axios = require('axios');
 const Recommendation = require('../models/Recommendation');
 const Crop = require('../models/Crop');
 const { calculateFertilizerDosage } = require('../utils/agronomicEngine');
-const { getMlServiceUrl, getMlTimeoutMs } = require('../utils/mlService');
+const { postMlPrediction } = require('../utils/mlService');
 
 // @desc    Generate AI Fertilizer Recommendation & Save
 // @route   POST /api/recommendations/predict
@@ -69,25 +68,21 @@ exports.predictRecommendation = async (req, res, next) => {
 
     // Attempt communication with Python ML Service
     try {
-      const mlResponse = await axios.post(
-        `${getMlServiceUrl()}/predict`,
-        {
-          nitrogen: numN,
-          phosphorus: numP,
-          potassium: numK,
-          ph: numPH,
-          soil_type: soilType,
-          moisture: numMoisture,
-          crop_name: cropName,
-          temperature: numTemp,
-          humidity: numHumidity,
-          rainfall: numRainfall,
-          growth_stage: growthStage || 'Vegetative',
-          land_area: numArea,
-          area_unit: unit,
-        },
-        { timeout: getMlTimeoutMs(45000) }
-      );
+      const mlResponse = await postMlPrediction({
+        nitrogen: numN,
+        phosphorus: numP,
+        potassium: numK,
+        ph: numPH,
+        soil_type: soilType,
+        moisture: numMoisture,
+        crop_name: cropName,
+        temperature: numTemp,
+        humidity: numHumidity,
+        rainfall: numRainfall,
+        growth_stage: growthStage || 'Vegetative',
+        land_area: numArea,
+        area_unit: unit,
+      });
 
       if (mlResponse.data && mlResponse.data.success) {
         mlResult = mlResponse.data;

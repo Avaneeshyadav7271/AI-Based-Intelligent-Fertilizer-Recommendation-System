@@ -229,3 +229,18 @@ const seedDatabase = async () => {
 };
 
 module.exports = seedDatabase;
+
+if (require.main === module) {
+  const path = require('path');
+  require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+  const { connectDB } = require('../config/db');
+
+  connectDB()
+    .then(() => seedDatabase())
+    .then(() => mongoose.connection.close())
+    .then(() => process.exit(0))
+    .catch((err) => {
+      console.error(`❌ Seed failed: ${err.message}`);
+      process.exit(1);
+    });
+}

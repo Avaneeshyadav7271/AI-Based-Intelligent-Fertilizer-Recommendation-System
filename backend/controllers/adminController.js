@@ -2,8 +2,7 @@ const User = require('../models/User');
 const Crop = require('../models/Crop');
 const Recommendation = require('../models/Recommendation');
 const Fertilizer = require('../models/Fertilizer');
-const axios = require('axios');
-const { getMlServiceUrl, getMlTimeoutMs } = require('../utils/mlService');
+const { fetchMlModelInfo } = require('../utils/mlService');
 
 // @desc    Get platform-wide admin analytics
 // @route   GET /api/admin/analytics
@@ -59,9 +58,7 @@ exports.getAdminAnalytics = async (req, res, next) => {
     };
 
     try {
-      const mlRes = await axios.get(`${getMlServiceUrl()}/model-info`, {
-        timeout: getMlTimeoutMs(20000),
-      });
+      const mlRes = await fetchMlModelInfo();
       if (mlRes.data) {
         mlServiceStatus = { ...mlServiceStatus, ...mlRes.data, isOnline: true };
       }
